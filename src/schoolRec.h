@@ -5,8 +5,8 @@
 
 struct schoolRec {
     std::string schoolID;
-    std::string name;
     std::string districtID;
+    std::string name;
     std::string street;
     std::string city;
     std::string state;
