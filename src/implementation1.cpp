@@ -156,17 +156,26 @@ void implementation1::loadRecordsFromFile(const string& fileName) {
     records.swap(loadedRecords);
 }
 
+bool implementation1::insertSchool(const schoolRec& record) {
+    auto it = lower_bound(records.begin(), records.end(), record.schoolID,
+                          [](const schoolRec& school, const string& schoolID) {
+                              return school.schoolID < schoolID;
+                          });
+
+    if (it != records.end() && it->schoolID == record.schoolID) {
+        cout << "\nA school with ID " << record.schoolID
+             << " already exists. Record was not added.\n";
+        printSchoolRecord(*it);
+        return false;
+    }
+
+    records.insert(it, record);
+    return true;
+}
+
 bool implementation1::insertSchool(istream& input) {
     const schoolRec record = buildSchoolRecord(input);
     if (&input == &cin) {
-        schoolRec existing;
-        if (searchByID(record.schoolID, existing)) {
-            cout << "\nA school with ID " << record.schoolID
-                 << " already exists. Record was not added.\n";
-            printSchoolRecord(existing);
-            return false;
-        }
-
         bool matchingName = false;
         bool matchingStreet = false;
         for (const schoolRec& school : records) {
@@ -207,13 +216,7 @@ bool implementation1::insertSchool(istream& input) {
         }
     }
 
-    records.push_back(record);
-
-    sort(records.begin(), records.end(), [](const schoolRec& a, const schoolRec& b) {
-        return a.schoolID < b.schoolID;
-    });
-    return true;
-    return true;
+    return insertSchool(record);
 }
 
 bool implementation1::searchByID(const string& schoolID, schoolRec& result) const {

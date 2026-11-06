@@ -28,11 +28,17 @@ class implementation1 {
         //Checks terminal entries for duplicate IDs, names, and street addresses.
         bool insertSchool(istream& input);
 
+        //Inserts a validated school record into the sorted vector.
+        bool insertSchool(const schoolRec& record);
+
         //Loads records from a file with one comma-separated school record per line.
         //Input: file name
         //Output: N/A
         //Replaces the current vector and sorts it by school ID.
         void loadRecordsFromFile(const string& fileName);
+
+        //Gets school records
+        const vector<schoolRec>& getRecords() const{return records;}
 };
 
 #endif
