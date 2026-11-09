@@ -20,15 +20,11 @@ class implementation1 {
         //Returns true if a record was found.
         bool searchByID(const string& schoolID, schoolRec& result) const;
 
-        //Reads one school from cin prompts or a comma-separated data-file line.
+        //Parses one comma-separated data-file line into a school record.
         schoolRec buildSchoolRecord(istream& input) const;
 
-        //Reads and inserts a school record from an input stream.
-        //Pass cin for terminal input or an open file stream for file input.
-        //Checks terminal entries for duplicate IDs, names, and street addresses.
-        bool insertSchool(istream& input);
-
-        //Inserts a validated school record into the sorted vector.
+        //Inserts a school record into the sorted vector.
+        //Returns false if a school with the same ID already exists.
         bool insertSchool(const schoolRec& record);
 
         //Loads records from a file with one comma-separated school record per line.
