@@ -17,14 +17,18 @@ The data used in this project comes from a public dataset of U.S. public school 
 
 ## Files
 * main.cpp - Main driver program
-* implementation1.cpp - Implementation of project functions
+* implementation1.cpp - Sorted vector implementation (binary search)
 * implementation1.h - Function declarations for implementation1.cpp
+* implementation2.cpp - Hash map implementation (unordered_map)
+* implementation2.h - Function declarations for implementation2.cpp
+* helpers.cpp - Input and output helpers shared by both implementations
+* helpers.h - Function declarations for helpers.cpp
 * schoolRec.h - Definitions and declarations related to school records
 
 ## Compilation
 Compile the program using:
 ```
-g++ main.cpp implementation1.cpp
+g++ main.cpp implementation1.cpp implementation2.cpp helpers.cpp
 ```
 
 ## Running the Program
