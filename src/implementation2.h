@@ -32,6 +32,9 @@ class implementation2 {
         //Output: N/A
         //Replaces the current map contents.
         void loadRecordsFromFile(const string& fileName);
+
+        //Provides read-only access to the stored records.
+        const unordered_map<string, schoolRec>& getRecords() const;
 };
 
 #endif

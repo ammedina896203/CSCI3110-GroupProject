@@ -2,37 +2,20 @@
 #include "implementation2.h"
 #include "helpers.h"
 
-#include <algorithm>
-#include <chrono>
 #include <exception>
 #include <iostream>
 #include <string>
-#include <ctime>
 
 using namespace std;
 
-//function prototypes
 bool exitApplication();
+bool selectImplementation(size_t& selectedImplementation);
 bool selectDataFile(const string dataFiles[], size_t dataFileCount,
                     size_t& selectedIndex);
 bool chooseMenuItem(string& choice);
-bool buildSchoolRecord(const implementation1& schools, schoolRec& record);
 
-// 
-void createSearchIDs(implementation1& schools, vector<string>& searchIDs);
-void createNewSchools(vector<schoolRec>& newSchools);
-
-//vector implementation
-void insertSchool(implementation1& schools, const schoolRec& record);
-void searchSchool(const implementation1& schools, const string& schoolID);
-bool loadRecordsFromFile(implementation1& schools, const string& fileName);
-double benchmarkSearch(implementation1& schools, const vector<string>& searchIDs);
-double benchmarkInsert(implementation1& schools, const vector<schoolRec>& newSchools);
-
-//hash map implementation
-void insertSchool(implementation2& schools, const schoolRec& record);
-void searchSchool(const implementation2& schools, const string& schoolID);
-bool loadRecordsFromFile(implementation2& schools, const string& fileName);
+template <typename Implementation>
+void runSchoolMenu(Implementation& schools, const string& implementationName);
 
 int main() {
     const string dataFiles[] = {
@@ -42,81 +25,47 @@ int main() {
     };
     const size_t dataFileCount = sizeof(dataFiles) / sizeof(dataFiles[0]);
 
+    size_t selectedImplementation;
+    if (!selectImplementation(selectedImplementation)) {
+        return 0;
+    }
+
     size_t selectedIndex;
     if (!selectDataFile(dataFiles, dataFileCount, selectedIndex)) {
         return 0;
     }
 
-    implementation1 schools;
-    if (!loadRecordsFromFile(schools, dataFiles[selectedIndex])) {
-        return 1;
-    }
+    const string& selectedFile = dataFiles[selectedIndex];
+    const vector<schoolRec> newSchools = createNewSchools();
 
-    implementation2 schools2;
-    if (!loadRecordsFromFile(schools2, dataFiles[selectedIndex])) {
-        return 1;
-    }
-
-    vector<string> searchIDs;
-    createSearchIDs(schools, searchIDs);
-    vector<schoolRec> newSchools;
-    createNewSchools(newSchools);
-
-    char continuing;
-    cout << "Continue? (Y/N)";
-    cin >> continuing;
-
-    if(continuing == 'N'){
-        return 1;
-    }
-
-    double searchMedian = benchmarkSearch(schools, searchIDs);
-    double insertMedian = benchmarkInsert(schools, newSchools);
-    
-    cout << "Median Search Time: " << searchMedian << " ms\n";
-    cout << "Median Insert Time: " << insertMedian << " ms\n";
-
-    cout << "Continue? (Y/N)";
-    cin >> continuing;
-    std::cin.ignore();  // ignore newline character left in buffer for later when we use getline()
-
-    if(continuing == 'N'){
-        return 1;
-    }
-
-    string choice;
-
-    while (true) {
-        if (!chooseMenuItem(choice)) {
-            break;
+    if (selectedImplementation == 1) {
+        implementation1 schools;
+        if (!loadRecordsFromFile(schools, selectedFile)) {
+            return 1;
         }
 
-        if (choice == "1") {
-            schoolRec record;
-            try {
-                if (!buildSchoolRecord(schools, record)) {
-                    continue;
-                }
-            } catch (const exception& error) {
-                cerr << "\nCould not read school record: " << error.what() << '\n';
-                break;
-            }
-            insertSchool(schools, record);
-            insertSchool(schools2, record);
-        } else if (choice == "2") {
-            string schoolID;
-            cout << "\nSchool ID: ";
-            if (!getline(cin, schoolID)) {
-                break;
-            }
-            searchSchool(schools, schoolID);
-            searchSchool(schools2, schoolID);
-        } else if (choice == "3") {
-            exitApplication();
-            break;
-        } else {
-            cout << "Invalid option. Enter 1, 2, or 3.\n";
+        const vector<string> searchIDs = createSearchIDs(schools);
+        cout << "\nRunning sorted-vector trials for "
+             << selectedFile.substr(8) << "...\n";
+        const double searchMedian = benchmarkSearch(schools, searchIDs);
+        const double insertMedian = benchmarkInsert(schools, newSchools);
+        cout << "Median Search Time: " << searchMedian << " ms\n"
+             << "Median Insert Time: " << insertMedian << " ms\n";
+        runSchoolMenu(schools, "sorted vector");
+    } else {
+        implementation2 schools;
+        if (!loadRecordsFromFile(schools, selectedFile)) {
+            return 1;
         }
+
+        const vector<string> searchIDs = createSearchIDs(schools);
+        cout << "\nRunning hash-map trials for "
+             << selectedFile.substr(8) << "...\n";
+        const double searchMedian = benchmarkSearch(schools, searchIDs);
+        const double insertMedian = benchmarkInsert(schools, newSchools);
+        cout << "Median Search Time: " << searchMedian << " ms\n"
+             << "Median Insert Time: " << insertMedian << " ms\n";
+        runSchoolMenu(schools, "hash map");
     }
 
     return 0;
@@ -129,6 +78,25 @@ bool chooseMenuItem(string& choice) {
          << "3. Exit\n"
          << "Choose an option: ";
     return static_cast<bool>(getline(cin, choice));
+}
+
+bool selectImplementation(size_t& selectedImplementation) {
+    string choice;
+    while (true) {
+        cout << "\nSelect an implementation:\n"
+             << "1. Sorted vector\n"
+             << "2. Hash map\n"
+             << "Choose an option: ";
+        if (!getline(cin, choice)) {
+            return false;
+        }
+
+        if (choice == "1" || choice == "2") {
+            selectedImplementation = static_cast<size_t>(choice[0] - '0');
+            return true;
+        }
+        cout << "Invalid option. Enter 1 or 2.\n";
+    }
 }
 
 bool selectDataFile(const string dataFiles[], size_t dataFileCount,
@@ -158,166 +126,50 @@ bool selectDataFile(const string dataFiles[], size_t dataFileCount,
     }
 }
 
-//Prompts for a new school and checks it against the loaded records.
-//Returns false if the school is a duplicate and should not be inserted.
-//Throws if cin fails while reading.
-bool buildSchoolRecord(const implementation1& schools, schoolRec& record) {
-    cout << '\n';
-    record = readSchoolRecord(cin);
-    return !isDuplicateSchool(schools.getRecords(), record, cin);
-}
-
 bool exitApplication() {
     cout << "\nGoodbye.\n";
     return false;
 }
 
-//vector implementation
-void createSearchIDs(implementation1& schools, vector<string>& searchIDs){
-    srand(static_cast<unsigned int>(time(nullptr)));
-
-    const vector<schoolRec>& records = schools.getRecords();
-
-    for (int i = 0; i < 10000; ++i) {
-        const int index = rand() % static_cast<int>(records.size());
-        searchIDs.push_back(records[index].schoolID);
-    }
-}
-
-void createNewSchools(vector<schoolRec>& newSchools) {
-    for (int i = 0; i < 1000; ++i) {
-        schoolRec school;
-        school.schoolID = "TEST" + to_string(i);
-        school.name = "Test School" + to_string(i);
-        newSchools.push_back(school);
-    }
-}
-
-double benchmarkSearch(implementation1& schools, const vector<string>& searchIDs){
-    vector<double> times;
-    for(int trial{}; trial < 5; trial++){
-        schoolRec result;
-        auto start = chrono::high_resolution_clock::now();
-
-        for(const string& id : searchIDs){
-            schools.searchByID(id, result);
-        }
-        
-        auto end =  chrono::high_resolution_clock::now();
-
-        double elapsed = chrono::duration<double, milli>(end - start).count();
-
-        times.push_back(elapsed);
-
-        cout << "Search Trial "
-             << trial + 1 
-             << ": "
-             << elapsed
-             << "ms\n";
-    }
-
-    sort(times.begin(), times.end());
-
-    return times[2];
-}
-
-double benchmarkInsert(implementation1& schools, const vector<schoolRec>& newSchools){
-    vector<double> times;
-    for (int trials = 0; trials < 5; ++trials) {
-        implementation1 temp = schools;
-
-        auto start = chrono::high_resolution_clock::now();
-
-        for (const schoolRec& school : newSchools) {
-            temp.insertSchool(school);
+template <typename Implementation>
+void runSchoolMenu(Implementation& schools, const string& implementationName) {
+    string choice;
+    while (true) {
+        if (!chooseMenuItem(choice)) {
+            return;
         }
 
-        auto end = chrono::high_resolution_clock::now();
-
-        double elapsed = chrono::duration<double, milli>(end - start).count();
-
-        times.push_back(elapsed);
-
-        cout << "Insert Trial "
-             << trials + 1
-             << ": "
-             << elapsed
-             << "ms\n";
-    }
-
-    sort(times.begin(), times.end());
-    return times[2];
-}
-
-bool loadRecordsFromFile(implementation1& schools, const string& fileName) {
-    try {
-        schools.loadRecordsFromFile(fileName);
-    } catch (const exception& error) {
-        cerr << "Could not load school records: " << error.what() << '\n';
-        return false;
-    }
-
-    cout << "Loaded school records from " << fileName.substr(8) << ".\n";
-    return true;
-}
-
-void insertSchool(implementation1& schools, const schoolRec& record) {
-    if (schools.insertSchool(record)) {
-        cout << "\nSchool record inserted into vector.\n";
-    }
-}
-
-void searchSchool(const implementation1& schools, const string& schoolID) {
-    schoolRec record;
-    if (!schools.searchByID(schoolID, record)) {
-        cout << "No school found in vector with ID " << schoolID << ".\n";
-    } else {
-        cout << "\nSchool record found in vector\n"
-             << "School ID: " << record.schoolID << '\n'
-             << "District ID: " << record.districtID << '\n'
-             << "School name: " << record.name << '\n'
-             << "Street: " << record.street << '\n'
-             << "City: " << record.city << '\n'
-             << "State: " << record.state << '\n'
-             << "ZIP: " << record.ZIP << '\n'
-             << "County: " << record.county << '\n'
-             << "Locale code: " << record.localeCode << '\n';
-    }
-}
-
-//hash map implementation
-bool loadRecordsFromFile(implementation2& schools, const string& fileName) {
-    try {
-        schools.loadRecordsFromFile(fileName);
-    } catch (const exception& error) {
-        cerr << "Could not load school records: " << error.what() << '\n';
-        return false;
-    }
-
-    cout << "Loaded school records into hash map from " << fileName.substr(8) << ".\n";
-    return true;
-}
-
-void insertSchool(implementation2& schools, const schoolRec& record) {
-    if (schools.insertSchool(record)) {
-        cout << "School record inserted into hash map.\n";
-    }
-}
-
-void searchSchool(const implementation2& schools, const string& schoolID) {
-    schoolRec record;
-    if (!schools.searchByID(schoolID, record)) {
-        cout << "No school found in hash map with ID " << schoolID << ".\n";
-    } else {
-        cout << "\nSchool record found in hash map\n"
-             << "School ID: " << record.schoolID << '\n'
-             << "District ID: " << record.districtID << '\n'
-             << "School name: " << record.name << '\n'
-             << "Street: " << record.street << '\n'
-             << "City: " << record.city << '\n'
-             << "State: " << record.state << '\n'
-             << "ZIP: " << record.ZIP << '\n'
-             << "County: " << record.county << '\n'
-             << "Locale code: " << record.localeCode << '\n';
+        if (choice == "1") {
+            schoolRec record;
+            try {
+                if (!readUniqueSchoolRecord(schools, record, cin)) {
+                    continue;
+                }
+            } catch (const exception& error) {
+                cerr << "\nCould not read school record: " << error.what() << '\n';
+                return;
+            }
+            if (schools.insertSchool(record)) {
+                cout << "School record inserted into " << implementationName << ".\n";
+            }
+        } else if (choice == "2") {
+            string schoolID;
+            cout << "\nSchool ID: ";
+            if (!getline(cin, schoolID)) {
+                return;
+            }
+            schoolRec record;
+            if (!schools.searchByID(schoolID, record)) {
+                cout << "No school found in " << implementationName
+                     << " with ID " << schoolID << ".\n";
+            } else {
+                printSchoolRecord(record);
+            }
+        } else if (choice == "3") {
+            exitApplication();
+            return;
+        } else {
+            cout << "Invalid option. Enter 1, 2, or 3.\n";
+        }
     }
 }

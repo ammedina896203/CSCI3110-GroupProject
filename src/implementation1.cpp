@@ -7,62 +7,7 @@
 #include <stdexcept>
 
 schoolRec implementation1::buildSchoolRecord(istream& input) const {
-    schoolRec record;
-    string line;
-    if (!getline(input, line)) {
-        throw runtime_error("Unable to read school record line");
-    }
-    if (!line.empty() && line.back() == '\r') {
-        line.pop_back();
-    }
-
-    vector<string> fields;
-    string field;
-    bool insideQuotes = false;
-    for (size_t i = 0; i < line.size(); ++i) {
-        const char current = line[i];
-        if (insideQuotes) {
-            if (current == '"') {
-                if (i + 1 < line.size() && line[i + 1] == '"') {
-                    field += '"';
-                    ++i;
-                } else {
-                    insideQuotes = false;
-                }
-            } else {
-                field += current;
-            }
-        } else if (current == ',') {
-            fields.push_back(field);
-            field.clear();
-        } else if (current == '"' && field.empty()) {
-            insideQuotes = true;
-        } else if (current == '"') {
-            throw runtime_error("Invalid quote in school record line");
-        } else {
-            field += current;
-        }
-    }
-
-    if (insideQuotes) {
-        throw runtime_error("Unterminated quoted field in school record line");
-    }
-    fields.push_back(field);
-
-    if (fields.size() != 9) {
-        throw runtime_error("School record line must contain exactly nine comma-separated fields");
-    }
-
-    record.schoolID = fields[0];
-    record.districtID = fields[1];
-    record.name = fields[2];
-    record.street = fields[3];
-    record.city = fields[4];
-    record.state = fields[5];
-    record.ZIP = fields[6];
-    record.county = fields[7];
-    record.localeCode = fields[8];
-    return record;
+    return parseSchoolRecord(input);
 }
 
 void implementation1::loadRecordsFromFile(const string& fileName) {
