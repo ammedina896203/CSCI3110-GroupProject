@@ -285,6 +285,8 @@ vector<schoolRec> createNewSchools(size_t schoolCount) {
         school.name = "Test School" + to_string(i);
         newSchools.push_back(school);
     }
+    mt19937 generator(random_device{}());
+    shuffle(newSchools.begin(), newSchools.end(), generator);
     return newSchools;
 }
 
