@@ -5,10 +5,6 @@
 #include <iostream>
 #include <stdexcept>
 
-schoolRec implementation2::buildSchoolRecord(istream& input) const {
-    return parseSchoolRecord(input);
-}
-
 void implementation2::loadRecordsFromFile(const string& fileName) {
     ifstream input(fileName);
     if (!input) {
@@ -17,7 +13,7 @@ void implementation2::loadRecordsFromFile(const string& fileName) {
 
     unordered_map<string, schoolRec> loadedRecords;
     while (input.peek() != char_traits<char>::eof()) {
-        schoolRec record = buildSchoolRecord(input);
+        schoolRec record = ::buildSchoolRecord(input);
         loadedRecords[record.schoolID] = record;
     }
 
@@ -49,8 +45,4 @@ bool implementation2::searchByID(const string& schoolID, schoolRec& result) cons
 
     result = it->second;
     return true;
-}
-
-const unordered_map<string, schoolRec>& implementation2::getRecords() const {
-    return records;
 }

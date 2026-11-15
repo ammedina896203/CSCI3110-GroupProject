@@ -8,64 +8,39 @@
 
 using namespace std;
 
+//function prototypes
 bool exitApplication();
 bool selectImplementation(size_t& selectedImplementation);
-bool selectDataFile(const string dataFiles[], size_t dataFileCount,
-                    size_t& selectedIndex);
+bool selectDataFile(string& selectedFile);
 bool chooseMenuItem(string& choice);
 
 template <typename Implementation>
 void runSchoolMenu(Implementation& schools, const string& implementationName);
+bool runVectorImplementation(const string& dataFile);
+bool runHashMapImplementation(const string& dataFile);
 
 int main() {
-    const string dataFiles[] = {
-        "../data/Public_Schools_Subset_10k.dat",
-        "../data/Public_Schools_Subset_50k.dat",
-        "../data/Public_Schools_Subset_100k.dat"
-    };
-    const size_t dataFileCount = sizeof(dataFiles) / sizeof(dataFiles[0]);
-
+    //Select Implementation
     size_t selectedImplementation;
     if (!selectImplementation(selectedImplementation)) {
         return 0;
     }
 
-    size_t selectedIndex;
-    if (!selectDataFile(dataFiles, dataFileCount, selectedIndex)) {
+    //Select data file size
+    string selectedFile;
+    if (!selectDataFile(selectedFile)) {
         return 0;
     }
 
-    const string& selectedFile = dataFiles[selectedIndex];
-    const vector<schoolRec> newSchools = createNewSchools();
-
+    //Run Vector or HashMap
     if (selectedImplementation == 1) {
-        implementation1 schools;
-        if (!loadRecordsFromFile(schools, selectedFile)) {
+        if (!runVectorImplementation(selectedFile)) {
             return 1;
         }
-
-        const vector<string> searchIDs = createSearchIDs(schools);
-        cout << "\nRunning sorted-vector trials for "
-             << selectedFile.substr(8) << "...\n";
-        const double searchMedian = benchmarkSearch(schools, searchIDs);
-        const double insertMedian = benchmarkInsert(schools, newSchools);
-        cout << "Median Search Time: " << searchMedian << " ms\n"
-             << "Median Insert Time: " << insertMedian << " ms\n";
-        runSchoolMenu(schools, "sorted vector");
     } else {
-        implementation2 schools;
-        if (!loadRecordsFromFile(schools, selectedFile)) {
+        if (!runHashMapImplementation(selectedFile)) {
             return 1;
         }
-
-        const vector<string> searchIDs = createSearchIDs(schools);
-        cout << "\nRunning hash-map trials for "
-             << selectedFile.substr(8) << "...\n";
-        const double searchMedian = benchmarkSearch(schools, searchIDs);
-        const double insertMedian = benchmarkInsert(schools, newSchools);
-        cout << "Median Search Time: " << searchMedian << " ms\n"
-             << "Median Insert Time: " << insertMedian << " ms\n";
-        runSchoolMenu(schools, "hash map");
     }
 
     return 0;
@@ -99,8 +74,14 @@ bool selectImplementation(size_t& selectedImplementation) {
     }
 }
 
-bool selectDataFile(const string dataFiles[], size_t dataFileCount,
-                    size_t& selectedIndex) {
+bool selectDataFile(string& selectedFile) {
+    const string dataFiles[] = {
+        "../data/Public_Schools_Subset_10k.dat",
+        "../data/Public_Schools_Subset_50k.dat",
+        "../data/Public_Schools_Subset_100k.dat"
+    };
+    const size_t dataFileCount = sizeof(dataFiles) / sizeof(dataFiles[0]);
+
     string choice;
     while (true) {
         cout << "\nSelect a school data file:\n";
@@ -116,7 +97,7 @@ bool selectDataFile(const string dataFiles[], size_t dataFileCount,
         if (choice.size() == 1) {
             const int selected = choice[0] - '0';
             if (selected >= 1 && selected <= static_cast<int>(dataFileCount)) {
-                selectedIndex = static_cast<size_t>(selected - 1);
+                selectedFile = dataFiles[selected - 1];
                 return true;
             }
         }
@@ -129,6 +110,42 @@ bool selectDataFile(const string dataFiles[], size_t dataFileCount,
 bool exitApplication() {
     cout << "\nGoodbye.\n";
     return false;
+}
+
+bool runVectorImplementation(const string& dataFile) {
+    implementation1 schools;
+    if (!loadRecordsFromFile(schools, dataFile)) {
+        return false;
+    }
+
+    const vector<schoolRec> newSchools = createNewSchools();
+    const vector<string> searchIDs = createSearchIDs(schools.getRecords());
+    cout << "\nRunning sorted-vector trials for "
+         << dataFile.substr(8) << "...\n";
+    const double searchMedian = benchmarkSearch(schools, searchIDs);
+    const double insertMedian = benchmarkInsert(schools, newSchools);
+    cout << "Median Search Time: " << searchMedian << " ms\n"
+         << "Median Insert Time: " << insertMedian << " ms\n";
+    runSchoolMenu(schools, "sorted vector");
+    return true;
+}
+
+bool runHashMapImplementation(const string& dataFile) {
+    implementation2 schools;
+    if (!loadRecordsFromFile(schools, dataFile)) {
+        return false;
+    }
+
+    const vector<schoolRec> newSchools = createNewSchools();
+    const vector<string> searchIDs = createSearchIDs(schools);
+    cout << "\nRunning hash-map trials for "
+         << dataFile.substr(8) << "...\n";
+    const double searchMedian = benchmarkSearch(schools, searchIDs);
+    const double insertMedian = benchmarkInsert(schools, newSchools);
+    cout << "Median Search Time: " << searchMedian << " ms\n"
+         << "Median Insert Time: " << insertMedian << " ms\n";
+    runSchoolMenu(schools, "hash map");
+    return true;
 }
 
 template <typename Implementation>

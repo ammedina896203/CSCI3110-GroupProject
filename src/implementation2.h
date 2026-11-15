@@ -20,9 +20,6 @@ class implementation2 {
         //Returns true if a record was found.
         bool searchByID(const string& schoolID, schoolRec& result) const;
 
-        //Parses one comma-separated data-file line into a school record.
-        schoolRec buildSchoolRecord(istream& input) const;
-
         //Inserts a school record into the hash map.
         //Returns false if a school with the same ID already exists.
         bool insertSchool(const schoolRec& record);
@@ -34,7 +31,7 @@ class implementation2 {
         void loadRecordsFromFile(const string& fileName);
 
         //Provides read-only access to the stored records.
-        const unordered_map<string, schoolRec>& getRecords() const;
+        const unordered_map<string, schoolRec>& getRecords() const{return records;}
 };
 
 #endif

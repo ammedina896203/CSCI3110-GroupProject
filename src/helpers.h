@@ -26,17 +26,9 @@ string readNonEmptyField(istream& input, const string& label);
 schoolRec readSchoolRecord(istream& input);
 
 //Parses one comma-separated data-file line into a school record.
-schoolRec parseSchoolRecord(istream& input);
-
-//Checks a new record against existing records for a matching ID, name, or street.
-//Asks the user to confirm name/street matches.
-//Returns true if the record should not be inserted.
-bool isDuplicateSchool(const vector<schoolRec>& records, const schoolRec& record,
-                       istream& input);
+schoolRec buildSchoolRecord(istream& input);
 
 //Reads a new record and checks it against the current records.
-bool readUniqueSchoolRecord(const vector<schoolRec>& records, schoolRec& record,
-                            istream& input);
 bool readUniqueSchoolRecord(const implementation1& schools, schoolRec& record,
                             istream& input);
 bool readUniqueSchoolRecord(const implementation2& schools, schoolRec& record,
@@ -49,14 +41,21 @@ bool loadRecordsFromFile(implementation2& schools, const string& fileName);
 //Creates shared benchmark inputs and reports median timings in milliseconds.
 vector<string> createSearchIDs(const vector<schoolRec>& records,
                                size_t searchCount = 10000);
-vector<string> createSearchIDs(const implementation1& schools,
-                               size_t searchCount = 10000);
 vector<string> createSearchIDs(const implementation2& schools,
                                size_t searchCount = 10000);
 vector<schoolRec> createNewSchools(size_t schoolCount = 1000);
-double benchmarkSearch(implementation1& schools, const vector<string>& searchIDs);
-double benchmarkSearch(implementation2& schools, const vector<string>& searchIDs);
-double benchmarkInsert(implementation1& schools, const vector<schoolRec>& newSchools);
-double benchmarkInsert(implementation2& schools, const vector<schoolRec>& newSchools);
+template <typename Implementation>
+double benchmarkSearch(Implementation& schools, const vector<string>& searchIDs);
+template <typename Implementation>
+double benchmarkInsert(Implementation& schools, const vector<schoolRec>& newSchools);
+
+extern template double benchmarkSearch<implementation1>(
+    implementation1& schools, const vector<string>& searchIDs);
+extern template double benchmarkSearch<implementation2>(
+    implementation2& schools, const vector<string>& searchIDs);
+extern template double benchmarkInsert<implementation1>(
+    implementation1& schools, const vector<schoolRec>& newSchools);
+extern template double benchmarkInsert<implementation2>(
+    implementation2& schools, const vector<schoolRec>& newSchools);
 
 #endif

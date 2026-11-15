@@ -6,10 +6,6 @@
 #include <iostream>
 #include <stdexcept>
 
-schoolRec implementation1::buildSchoolRecord(istream& input) const {
-    return parseSchoolRecord(input);
-}
-
 void implementation1::loadRecordsFromFile(const string& fileName) {
     ifstream input(fileName);
     if (!input) {
@@ -18,7 +14,7 @@ void implementation1::loadRecordsFromFile(const string& fileName) {
 
     vector<schoolRec> loadedRecords;
     while (input.peek() != char_traits<char>::eof()) {
-        loadedRecords.push_back(buildSchoolRecord(input));
+        loadedRecords.push_back(::buildSchoolRecord(input));
     }
 
     if (input.bad()) {

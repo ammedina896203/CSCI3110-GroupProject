@@ -79,7 +79,7 @@ schoolRec readSchoolRecord(istream& input) {
     return record;
 }
 
-schoolRec parseSchoolRecord(istream& input) {
+schoolRec buildSchoolRecord(istream& input) {
     string line;
     if (!getline(input, line)) {
         throw runtime_error("Unable to read school record line");
@@ -196,25 +196,13 @@ bool isDuplicateSchoolInRecords(const Records& records, const schoolRec& record,
 }
 }
 
-bool isDuplicateSchool(const vector<schoolRec>& records, const schoolRec& record,
-                       istream& input) {
-    return isDuplicateSchoolInRecords(
-        records, record, input,
-        [](const schoolRec& school) -> const schoolRec& { return school; });
-}
-
-bool readUniqueSchoolRecord(const vector<schoolRec>& records, schoolRec& record,
-                            istream& input) {
-    cout << '\n';
-    record = readSchoolRecord(input);
-    return !isDuplicateSchool(records, record, input);
-}
-
 bool readUniqueSchoolRecord(const implementation1& schools, schoolRec& record,
                             istream& input) {
     cout << '\n';
     record = readSchoolRecord(input);
-    return !isDuplicateSchool(schools.getRecords(), record, input);
+    return !isDuplicateSchoolInRecords(
+        schools.getRecords(), record, input,
+        [](const schoolRec& school) -> const schoolRec& { return school; });
 }
 
 bool readUniqueSchoolRecord(const implementation2& schools, schoolRec& record,
@@ -267,11 +255,6 @@ vector<string> createSearchIDs(const vector<schoolRec>& records,
     return searchIDs;
 }
 
-vector<string> createSearchIDs(const implementation1& schools,
-                               size_t searchCount) {
-    return createSearchIDs(schools.getRecords(), searchCount);
-}
-
 vector<string> createSearchIDs(const implementation2& schools,
                                size_t searchCount) {
     vector<string> ids;
@@ -305,10 +288,8 @@ vector<schoolRec> createNewSchools(size_t schoolCount) {
     return newSchools;
 }
 
-namespace {
 template <typename Implementation>
-double runSearchBenchmark(Implementation& schools,
-                          const vector<string>& searchIDs) {
+double benchmarkSearch(Implementation& schools, const vector<string>& searchIDs) {
     vector<double> times;
     for (int trial = 0; trial < 5; ++trial) {
         schoolRec result;
@@ -327,8 +308,7 @@ double runSearchBenchmark(Implementation& schools,
 }
 
 template <typename Implementation>
-double runInsertBenchmark(Implementation& schools,
-                          const vector<schoolRec>& newSchools) {
+double benchmarkInsert(Implementation& schools, const vector<schoolRec>& newSchools) {
     vector<double> times;
     for (int trial = 0; trial < 5; ++trial) {
         Implementation temporary = schools;
@@ -345,24 +325,12 @@ double runInsertBenchmark(Implementation& schools,
     sort(times.begin(), times.end());
     return times.empty() ? 0.0 : times[times.size() / 2];
 }
-}
 
-double benchmarkSearch(implementation1& schools,
-                       const vector<string>& searchIDs) {
-    return runSearchBenchmark(schools, searchIDs);
-}
-
-double benchmarkSearch(implementation2& schools,
-                       const vector<string>& searchIDs) {
-    return runSearchBenchmark(schools, searchIDs);
-}
-
-double benchmarkInsert(implementation1& schools,
-                       const vector<schoolRec>& newSchools) {
-    return runInsertBenchmark(schools, newSchools);
-}
-
-double benchmarkInsert(implementation2& schools,
-                       const vector<schoolRec>& newSchools) {
-    return runInsertBenchmark(schools, newSchools);
-}
+template double benchmarkSearch<implementation1>(
+    implementation1& schools, const vector<string>& searchIDs);
+template double benchmarkSearch<implementation2>(
+    implementation2& schools, const vector<string>& searchIDs);
+template double benchmarkInsert<implementation1>(
+    implementation1& schools, const vector<schoolRec>& newSchools);
+template double benchmarkInsert<implementation2>(
+    implementation2& schools, const vector<schoolRec>& newSchools);
